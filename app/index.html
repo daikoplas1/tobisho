@@ -278,6 +278,8 @@ table.t th.n{text-align:right}
 .cons h2+.csp{margin-top:16px}
 
 .v3{background:linear-gradient(#f4f8fc,#fff);border:1px solid #dde4ee;border-radius:10px;overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.v3 svg{display:block;width:100%;height:auto}
+
+#svDrop{cursor:default}#phOver{position:fixed;inset:10px;z-index:9999;border:4px dashed var(--o);border-radius:18px;background:rgba(255,248,236,.93);display:flex;align-items:center;justify-content:center;font-size:24px;pointer-events:none}.phmsg{border:1.5px solid var(--r);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;color:var(--r);background:#fff}
 .card:has(#clKey),.mlyset{display:none!important}</style></head><body>
 <div class="app">
 <aside class="side">
@@ -567,7 +569,7 @@ const STEPS=["写真を読み取り","建物の外周・高さ・隣地・道路
 const phRow=A=>A.ph&&A.ph.length?`<div class="aiph ${A.st==="run"&&A.step<2?"scan":""}">${A.ph.map((u,i)=>`<img src="${u}" alt="読み取った現場の写真${i+1}">`).join("")}</div>`:"";
 function pAI(){
  const A=VIEW.ai;
- if(!A)return `${planNote(true)}<div class="drop"><h2>現場の写真を入れると、鳶匠が読み取ります</h2><p>階数、高さ、隣の建物との近さは写真から。建物の長さは、住所の地図から出します。</p><p style="margin-top:16px"><label class="btn o big" style="cursor:pointer">📷 現場の写真を撮る・選ぶ<input type="file" accept="image/*,.heic,.heif" multiple id="aiFile" class="vh"></label></p><p class="sm">練習モードでは、自分の写真は「現場調査」に入ります。写真の自動読み取りは、下の見本で試せます。</p>
+ if(!A)return `${planNote(true)}<div class="drop"><h2>現場の写真を入れると、鳶匠が読み取ります</h2><p>階数、高さ、隣の建物との近さは写真から。建物の長さは、住所の地図から出します。</p><div class="row" style="margin-top:16px;gap:10px;justify-content:center;flex-wrap:wrap">${photoBtns("ai")}</div><p class="sm">${PHONE?"何枚でもまとめて選べます。":"この画面に写真をドラッグしても入ります。"}</p><p class="sm">練習モードでは、自分の写真は「現場調査」に入ります。写真の自動読み取りは、下の見本で試せます。</p>
  <div class="samples">${SAMPLES.map(s=>`<button class="smp" data-a="sample" data-id="${s.id}">${smpSvg(s.kind)}<b>${s.title}</b><span>${s.sub}</span></button>`).join("")}</div>
  <div class="talkc" style="margin-top:18px;text-align:left"><label class="sm b muted">写真がないときは、分かっていることを入力</label><textarea id="reqIn" placeholder="例：浦上リフォームの吉田です。滑石の平屋、外周40m、外壁の張り替えで足場を2週間お願いします。2月5日から。"></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn o" data-a="reqGo">AIで読み取る</button></div></div></div>`;
  if(A.st==="run")return `<div class="card"><h3>鳶匠が写真を読み取り、見積を作っています</h3>${phRow(A)}<div class="srcbox">${esc(A.text)}</div><div class="prog">${STEPS.map((s,i)=>`<div class="ln ${i<A.step?"ok":i===A.step?"run":""}"><i>${i<A.step?"✓":i+1}</i>${s}</div>`).join("")}</div></div>`;
@@ -856,15 +858,6 @@ function findHTML(v){const f=v.find;if(!f)return"";const T=`<b>${esc(f.t)}</b>`,
 
 /* 写真（本人からもらった見本のマンション3枚。印つきは、1階分 約2.9m＝194pxを基準に測った目安） */
 function samplePhoto(k,mark){return `photo/${k}${mark?"_yomi":""}.jpg`}
-function addPhotos(files,done){const v=SVY(),L=[...(files||[])].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name||"")).slice(0,12);if(!L.length){toast("写真ファイルが見つかりませんでした");return}
- toast(`写真を読み込んでいます（${L.length}枚）…`);let ok=0,ng=0,left=L.length;const fin=()=>{if(--left)return;saveQuiet();done?done():stay();toast(ng?`${ok}枚入れました。${ng}枚は読めませんでした（iPhoneのHEICなら「写真」アプリでJPEGに書き出してください）`:`写真を${ok}枚入れました`)};
- L.forEach(f=>{const u=URL.createObjectURL(f),img=new Image();img.onload=()=>{try{const sc=Math.min(1,1100/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);v.photos.push({url:c.toDataURL("image/jpeg",0.72),name:f.name||"貼り付けた写真.jpg",side:"",note:""});ok++}catch(e){ng++}URL.revokeObjectURL(u);fin()};img.onerror=()=>{ng++;URL.revokeObjectURL(u);fin()};img.src=u})}
-function photoDropInit(){if(window._phDrop)return;window._phDrop=1;
- const onSv=()=>document.getElementById("svDrop");
- document.addEventListener("dragover",e=>{const z=onSv();if(!z)return;e.preventDefault();z.classList.toggle("over",z.contains(e.target))});
- document.addEventListener("dragleave",e=>{const z=onSv();if(z&&!z.contains(e.relatedTarget))z.classList.remove("over")});
- document.addEventListener("drop",e=>{const z=onSv();if(!z)return;e.preventDefault();z.classList.remove("over");if(e.dataTransfer&&e.dataTransfer.files.length)addPhotos(e.dataTransfer.files)});
- document.addEventListener("paste",e=>{if(!onSv()||/INPUT|TEXTAREA/.test((e.target||{}).tagName||""))return;const fs=[...(e.clipboardData||{}).items||[]].filter(i=>i.kind==="file").map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();addPhotos(fs)}})}
 function photoModal(i){const v=SVY(),ph=v.photos[i];VIEW.pm={i,step:"ref",ref:[],top:[],len:2.0};const ov=document.createElement("div");ov.className="ov";ov.id="pmOv";ov.innerHTML=`<div class="mod" style="width:min(980px,100%)"><button class="x" data-a="closeDoc">✕</button><b>写真で高さを測る</b><p class="sm muted" style="margin:4px 0 10px">① 長さがわかる物（玄関ドア＝約2.0m など）の<b>下と上</b>をタップ → ② 建物の<b>地面と軒先</b>をタップ。同じ壁の面にある物どうしで測ると正確です。</p><div class="row" style="margin-bottom:8px"><span class="sm b">基準の長さ</span><input id="pmLen" class="inp" value="2.0" style="width:70px;text-align:right">m<span class="sp"></span><span id="pmMsg" class="sm b"></span></div><div class="pmwrap" id="pmWrap"><img src="${ph.url}" id="pmImg" draggable="false"><svg id="pmSvg"></svg></div><div class="row" style="margin-top:10px"><button class="btn w s" data-a="pmReset">やり直す</button><span class="sp"></span><button class="btn o" data-a="pmUse" id="pmUse" disabled>この高さを使う</button><button class="btn w" data-a="pmRoad" id="pmRoad" disabled style="margin-left:6px">道路の幅に使う</button></div></div>`;document.body.appendChild(ov);
  const img=$("#pmImg");const go=()=>{pmDraw();$("#pmWrap").onclick=e=>{const r=img.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*img.naturalWidth,y=(e.clientY-r.top)/r.height*img.naturalHeight,P=VIEW.pm;if(P.ref.length<2)P.ref.push([x,y]);else if(P.top.length<2)P.top.push([x,y]);else{P.ref=[[x,y]];P.top=[]}pmDraw()}};if(img.complete)go();else img.onload=go}
 function pmDraw(){const P=VIEW.pm,img=$("#pmImg"),W=img.naturalWidth,H=img.naturalHeight,sv=$("#pmSvg");sv.setAttribute("viewBox",`0 0 ${W} ${H}`);const r=W/120;let o="";
@@ -960,8 +953,8 @@ function pSurvey(){const v=SVY(),st=svStats(v),si=st.si,b=surveyB(v),a=calc(b),s
   ${findHTML(v)}<div class="map" id="map"><div id="tiles"></div><svg id="ov"></svg><div class="mapbtns"><button class="mapbtn" data-a="svZoom" data-d="1">＋</button><button class="mapbtn" data-a="svZoom" data-d="-1">−</button></div><div class="mscale" id="mscale"></div><div class="mzoom" id="mzoom"></div><div class="mattr">出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>${v.showBnd?"・法務省 登記所備付地図を加工":""}</div></div>
   <div class="row sm muted" style="margin-top:8px;gap:12px"><span>${{pick:"建物の屋根の真ん中をタップすると、外形を自動で読み取ります。航空写真で形がずれていたら「角を動かして修正」。",edit:"オレンジの角をドラッグして、航空写真の屋根の形に合わせます。",draw:"建物の角を順にタップ。最初の点をもう一度タップすると閉じます。",measure:"2点をタップすると距離が出ます（隣家・道路・電線まで など）。"}[v.mode]}</span><span class="sp"></span><button class="btn w s" data-a="svUndo">1つ戻す</button><button class="btn w s" data-a="svClear">消す</button></div>`)}
  ${inboxHTML(v)}
- ${card(`③ 写真 <label class="btn s" style="cursor:pointer">📷 写真を追加<input type="file" accept="image/*,.heic,.heif" multiple id="svFile" class="vh"></label>`,`<div class="row" style="gap:10px;margin-bottom:10px"><div class="fld"><label>階数${v.osm&&v.osm.levels?`（地図の登録：${v.osm.levels}階）`:""}</label><select data-sv="floors">${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(n=>`<option ${+v.floors===n?"selected":""}>${n}</option>`).join("")}</select></div><div class="fld"><label>軒高（m）</label><input data-sv="height" value="${v.height}" style="width:90px"></div><div class="fld"><label>工事の種類</label><select data-sv="use">${USES.map(u=>`<option ${v.use===u?"selected":""}>${u}</option>`).join("")}</select></div><div class="fld"><label>存置（日）</label><input data-sv="days" value="${v.days}" style="width:80px"></div><div class="fld" style="flex:1;min-width:160px"><label>元請け</label><select data-sv="moto">${S.motos.map(x=>`<option value="${x.id}" ${x.id===v.moto?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div></div>
-  ${v.photos.length?`<div class="phgrid">${v.photos.map((p,i)=>`<div class="ph"><img src="${p.url}" alt=""><div class="row" style="gap:4px;margin-top:6px"><select data-ph="${i}" data-f="side" class="inp" style="flex:1"><option value="">どの面？</option>${[...new Set(si.map(s=>s.dir+"面"))].concat(["屋根","まわり・道路"]).map(d=>`<option ${p.side===d?"selected":""}>${d}</option>`).join("")}</select><button class="btn w s" data-a="svDelPh" data-i="${i}">✕</button></div><input data-ph="${i}" data-f="note" class="inp" style="width:100%;margin-top:4px" placeholder="メモ（例：電線あり・室外機）" value="${esc(p.note)}"><button class="btn s" style="width:100%;margin-top:4px" data-a="svMeasure" data-i="${i}">📐 写真で高さを測る${p.h?`（約${p.h}m）`:""}</button></div>`).join("")}</div>`:""}<label id="svDrop" class="drop" for="svFile"><b>📷 ここをクリックして写真を選ぶ／写真をここへドラッグ／コピーして ⌘V で貼り付け</b><span>建物の四方と、隣家・道路・電線の写真を入れてください。玄関ドア（約2.0m）が写った写真なら、軒の高さが測れます。</span></label>
+ ${card(`③ 写真`,`<div class="row" style="gap:10px;margin-bottom:10px"><div class="fld"><label>階数${v.osm&&v.osm.levels?`（地図の登録：${v.osm.levels}階）`:""}</label><select data-sv="floors">${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(n=>`<option ${+v.floors===n?"selected":""}>${n}</option>`).join("")}</select></div><div class="fld"><label>軒高（m）</label><input data-sv="height" value="${v.height}" style="width:90px"></div><div class="fld"><label>工事の種類</label><select data-sv="use">${USES.map(u=>`<option ${v.use===u?"selected":""}>${u}</option>`).join("")}</select></div><div class="fld"><label>存置（日）</label><input data-sv="days" value="${v.days}" style="width:80px"></div><div class="fld" style="flex:1;min-width:160px"><label>元請け</label><select data-sv="moto">${S.motos.map(x=>`<option value="${x.id}" ${x.id===v.moto?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div></div>
+  ${v.photos.length?`<div class="phgrid">${v.photos.map((p,i)=>`<div class="ph"><img src="${p.url}" alt=""><div class="row" style="gap:4px;margin-top:6px"><select data-ph="${i}" data-f="side" class="inp" style="flex:1"><option value="">どの面？</option>${[...new Set(si.map(s=>s.dir+"面"))].concat(["屋根","まわり・道路"]).map(d=>`<option ${p.side===d?"selected":""}>${d}</option>`).join("")}</select><button class="btn w s" data-a="svDelPh" data-i="${i}">✕</button></div><input data-ph="${i}" data-f="note" class="inp" style="width:100%;margin-top:4px" placeholder="メモ（例：電線あり・室外機）" value="${esc(p.note)}"><button class="btn s" style="width:100%;margin-top:4px" data-a="svMeasure" data-i="${i}">📐 写真で高さを測る${p.h?`（約${p.h}m）`:""}</button></div>`).join("")}</div>`:""}${photoBox()}
   ${mlyHTML(v)}`)}
  </div>
  <div class="grid" style="align-content:start">
@@ -1271,6 +1264,51 @@ document.addEventListener("pointermove",e=>{if(!v3p)return;V3().yaw=v3p.y-(e.cli
 ["pointerup","pointercancel"].forEach(k=>document.addEventListener(k,()=>v3p=null));
 function pltSample(){const v=SVY();Object.assign(v,{lat:33.34136,lon:129.708797,z:19,addr:"松浦市 中心部（立体の見本）",title:"",photos:[],measure:[],mode:"pick",pin:null,find:null,floorsManual:false,hSrc:"floors",use:"大規模改修",poly:[],closed:false,sides:[],plt:null,near:null,step:2});render();pickBuilding(33.34136,129.708797)}
 
+/* ===== 写真を入れる：スマホ・PCのどこからでも。iPhoneのHEICもそのまま ===== */
+const PHONE=matchMedia("(pointer:coarse)").matches,PIC_IN='accept="image/*" multiple';
+/* HEICの中身（小さく分けたHEVCの画像）を、ブラウザの動画機能で1枚に戻す */
+function heicParse(buf){const d=new DataView(buf),T=p=>String.fromCharCode(d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2),d.getUint8(p+3)),N=(p,n)=>{let v=0;for(let i=0;i<n;i++)v=v*256+d.getUint8(p+i);return v};
+ const kids=(s,e)=>{const L=[];while(s+8<=e){let z=d.getUint32(s),h=8;if(z===1){z=N(s+8,8);h=16}else if(z===0)z=e-s;if(z<h)break;L.push({t:T(s+4),s:s+h,e:Math.min(e,s+z)});s+=z}return L};
+ const meta=kids(0,buf.byteLength).find(b=>b.t==="meta");if(!meta)throw new Error("meta");const M={};kids(meta.s+4,meta.e).forEach(b=>M[b.t]=b);
+ const ver=b=>d.getUint8(b.s),pit=N(M.pitm.s+4,ver(M.pitm)?4:2),type={},loc={},props={},ref={};
+ {const v=ver(M.iinf);kids(M.iinf.s+(v?8:6),M.iinf.e).forEach(b=>{const w=ver(b)===3?4:2;type[N(b.s+4,w)]=T(b.s+4+w+2)})}
+ {const b=M.iloc,v=ver(b),a=d.getUint8(b.s+4),c=d.getUint8(b.s+5),os=a>>4,ls=a&15,bs=c>>4,xs=v?c&15:0,w=v===2?4:2;let p=b.s+6,n=N(p,w);p+=w;while(n--){const id=N(p,w);p+=w;let cm=0;if(v){cm=N(p,2)&15;p+=2}p+=2;const base=N(p,bs);p+=bs;let k=N(p,2);p+=2;const E=[];while(k--){p+=xs;const o=N(p,os);p+=os;const l=N(p,ls);p+=ls;E.push([base+o,l])}loc[id]={cm,E}}}
+ const pc=kids(M.iprp.s,M.iprp.e),P=kids(...(b=>[b.s,b.e])(pc.find(b=>b.t==="ipco")));
+ pc.filter(b=>b.t==="ipma").forEach(b=>{const w=ver(b)?4:2,big=d.getUint8(b.s+3)&1;let p=b.s+4,n=N(p,4);p+=4;while(n--){const id=N(p,w);p+=w;let k=d.getUint8(p++);props[id]=[];while(k--){const x=big?N(p,2)&32767:d.getUint8(p)&127;p+=big?2:1;if(P[x-1])props[id].push(P[x-1])}}});
+ if(M.iref){const w=ver(M.iref)?4:2;kids(M.iref.s+4,M.iref.e).forEach(b=>{if(b.t!=="dimg")return;const L=[],n=N(b.s+w,2);for(let i=0;i<n;i++)L.push(N(b.s+w+2+i*w,w));ref[N(b.s,w)]=L})}
+ const data=id=>{const l=loc[id],o=l.cm===1?M.idat.s:0,L=l.E.map(([a,n])=>new Uint8Array(buf,o+a,n));if(L.length===1)return L[0];const r=new Uint8Array(L.reduce((s,x)=>s+x.length,0));let q=0;L.forEach(x=>{r.set(x,q);q+=x.length});return r};
+ const pr=(id,t)=>(props[id]||[]).find(b=>b.t===t),size=id=>{const b=pr(id,"ispe");return[N(b.s+4,4),N(b.s+8,4)]};
+ let W,H,cols=1,tiles=[pit];if(type[pit]==="grid"){const g=data(pit),G=new DataView(g.buffer,g.byteOffset),big=g[1]&1;cols=g[3]+1;W=big?G.getUint32(4):G.getUint16(4);H=big?G.getUint32(8):G.getUint16(6);tiles=ref[pit]}else[W,H]=size(pit);
+ if(type[tiles[0]]!=="hvc1")throw new Error("種類");const h=pr(tiles[0],"hvcC"),hv=new Uint8Array(buf,h.s,h.e-h.s),nc=[...(props[tiles[0]]||[]),...(props[pit]||[])].find(b=>b.t==="colr"&&T(b.s)==="nclx"),rot=pr(pit,"irot"),mir=pr(pit,"imir"),[tw,th]=size(tiles[0]);
+ let cf=N(h.s+2,4),rv=0;for(let i=0;i<32;i++){rv=rv*2+(cf&1);cf>>>=1}const cs=[...hv.slice(6,12)];while(cs.length&&!cs[cs.length-1])cs.pop();
+ const codec="hvc1."+["","A","B","C"][hv[1]>>6]+(hv[1]&31)+"."+rv.toString(16).toUpperCase()+"."+(hv[1]&32?"H":"L")+hv[12]+cs.map(x=>"."+x.toString(16).toUpperCase()).join("");
+ return{W,H,cols,tw,th,codec,hv,mx:nc?N(nc.s+8,2):6,full:nc?!!(d.getUint8(nc.s+10)&128):true,rot:rot?d.getUint8(rot.s)&3:0,mir:mir?d.getUint8(mir.s)&1:null,tiles:tiles.map(data)}}
+async function heicCanvas(file){if(typeof VideoDecoder==="undefined")throw new Error("HEVC");const q=heicParse(await file.arrayBuffer()),cfg={codec:q.codec,description:q.hv,codedWidth:q.tw,codedHeight:q.th,colorSpace:{primaries:"bt709",transfer:"iec61966-2-1",matrix:q.mx===1?"bt709":"smpte170m",fullRange:q.full}};
+ if(!(await VideoDecoder.isConfigSupported(cfg)).supported)throw new Error("HEVC");
+ const k=Math.min(1,1600/Math.max(q.W,q.H)),c=document.createElement("canvas");c.width=Math.round(q.W*k);c.height=Math.round(q.H*k);const g=c.getContext("2d");let n=0,er=null;
+ const D=new VideoDecoder({output:f=>{const i=f.timestamp,x=i%q.cols*q.tw,y=Math.floor(i/q.cols)*q.th,a=Math.round(x*k),b=Math.round(y*k);g.drawImage(f,a,b,Math.round((x+q.tw)*k)-a,Math.round((y+q.th)*k)-b);f.close();n++},error:e=>er=e});
+ D.configure(cfg);q.tiles.forEach((t,i)=>D.decode(new EncodedVideoChunk({type:"key",timestamp:i,data:t})));await D.flush();D.close();if(er||n<q.tiles.length)throw er||new Error("途中");
+ if(!q.rot&&q.mir===null)return c;const o=document.createElement("canvas"),s=q.rot%2;o.width=s?c.height:c.width;o.height=s?c.width:c.height;const z=o.getContext("2d");z.translate(o.width/2,o.height/2);if(q.mir!==null)z.scale(q.mir?-1:1,q.mir?1:-1);z.rotate(-q.rot*Math.PI/2);z.drawImage(c,-c.width/2,-c.height/2);return o}
+function picImg(f){return new Promise((ok,ng)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),2000)};im.onerror=()=>{URL.revokeObjectURL(u);ng(new Error("img"))};im.src=u})}
+async function addPhotos(files,done){const v=SVY(),A=[...(files||[])],L=A.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|gif|avif|bmp)$/i.test(f.name||"")).slice(0,20),bad=[];VIEW.phMsg="";
+ if(!L.length){VIEW.phMsg="写真ではないファイルのようです。JPEG・PNG・HEICの写真を選んでください。";stay();toast("写真が見つかりませんでした");return}
+ let ok=0;for(const f of L){toast(`写真を読み込んでいます（${ok+bad.length+1}/${L.length}枚）…`);
+  try{let im;try{im=await picImg(f)}catch(e){im=await heicCanvas(f)}const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,sc=Math.min(1,1100/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+   v.photos.push({url:c.toDataURL("image/jpeg",0.72),name:f.name||"貼り付けた写真.jpg",side:"",note:""});ok++}
+  catch(e){bad.push([f.name||"写真",e&&e.message==="HEVC"])}}
+ const M=[];if(bad.length)M.push(`<b>${bad.length}枚は入りませんでした</b>（${bad.slice(0,3).map(b=>esc(b[0])).join("、")}${bad.length>3?" ほか":""}）。`+(bad.some(b=>b[1])?"このパソコンのブラウザは、iPhoneの写真の形式（HEIC）を開けません。iPhoneでこのページを開いて入れるか、JPEGに変えてから入れてください。":"ファイルが壊れているか、まだ保存の途中の可能性があります。いちどデスクトップに保存してから入れてください。"));
+ if(A.length>L.length&&L.length===20)M.push("一度に入れられるのは20枚までです。残りは、もう一度選んでください。");
+ try{S.touched=true;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){M.push("<b>写真が多く、この端末に保存しきれません。</b>画面を閉じるまでは使えます。先に図面や見積を作るか、使わない写真を ✕ で消してください。")}VIEW.phMsg=M.join("<br>");if(ok&&done)done();else stay();if(ok)toast(`写真を${ok}枚入れました`)}
+/* パソコン：写真のある画面なら、どこに落としても・貼り付けても入る */
+function photoDropInit(){if(window._phDrop)return;window._phDrop=1;let n=0;const on=()=>["ai","survey"].includes(VIEW.p)&&!document.querySelector(".ov"),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes("Files"),go=fs=>addPhotos(fs,()=>{VIEW.p="survey";render()});
+ const show=x=>{let z=document.getElementById("phOver");if(x&&!z){z=document.createElement("div");z.id="phOver";z.innerHTML="<b>📷 ここで離すと、写真が入ります</b>";document.body.appendChild(z)}else if(!x&&z)z.remove()};
+ document.addEventListener("dragenter",e=>{if(has(e)&&on()){n++;show(true)}});document.addEventListener("dragleave",e=>{if(has(e)&&--n<=0){n=0;show(false)}});
+ document.addEventListener("dragover",e=>{if(has(e)){e.preventDefault();e.dataTransfer.dropEffect=on()?"copy":"none"}});
+ document.addEventListener("drop",e=>{n=0;show(false);if(!has(e))return;e.preventDefault();if(on())go(e.dataTransfer.files)});
+ document.addEventListener("paste",e=>{if(!on()||(/INPUT|TEXTAREA/.test((e.target||{}).tagName||"")&&(e.clipboardData||{getData(){}}).getData("text")))return;const fs=[...(e.clipboardData||{}).items||[]].filter(i=>i.kind==="file").map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();go(fs)}})}
+function photoBtns(p){const b=(id,t,x,c)=>`<label class="btn ${c}" style="cursor:pointer">${t}<input type="file" ${x} id="${p}${id}" class="vh"></label>`;return PHONE?b("Cam","📷 写真を撮る",'accept="image/*" capture="environment"',"o big")+b("File","🖼 スマホの写真から選ぶ",PIC_IN,"big"):b("File","🖼 パソコンの写真から選ぶ",PIC_IN,"o big")}
+function photoBox(){ return `${VIEW.phMsg?`<div class="phmsg">${VIEW.phMsg}</div>`:""}<div id="svDrop" class="drop"><div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap">${photoBtns("sv")}</div><span>${PHONE?"何枚でもまとめて選べます（一度に20枚まで）。":"この画面のどこに写真をドラッグしても入ります。コピーした写真は ⌘V（WindowsはCtrl＋V）でも。iPhoneの写真（HEIC）もそのまま入ります。"}<br>建物の四方と、隣家・道路・電線の写真を。玄関ドア（約2.0m）が写っていれば、軒の高さが測れます。</span></div>`}
+
 /* ---------- プランの選択・1現場分の購入（2026-12-25） ----------
    1つの現場＝1件。見積・図面の出力・許可書類のどれかを初めて作る時に数える。
    プランの件数を使い終わったら、AIが動く前に止めて「1現場分」を買ってから進める。買った現場分は、買った月の末日まで使える（本人の指示 12/25）。 */
@@ -1570,8 +1608,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(!
  }});
 function rebuildAI(){const A=VIEW.ai,m=S.motos.find(x=>x.id===A.moto);A.items=buildItems(A.b,m);stay()}
 document.addEventListener("change",e=>{const t=e.target,v=t.value;
- if(t.id==="aiFile"){const fs=[...t.files];t.value="";addPhotos(fs,()=>{VIEW.p="survey";render()});return}
- if(t.id==="svFile"){const fs=[...t.files];t.value="";addPhotos(fs);return}
+ if(t.id==="aiFile"||t.id==="aiCam"){const fs=[...t.files];t.value="";addPhotos(fs,()=>{VIEW.p="survey";render()});return}
+ if(t.id==="svFile"||t.id==="svCam"){const fs=[...t.files];t.value="";addPhotos(fs);return}
  if(t.dataset.sv){const s=SVY(),k=t.dataset.sv;s[k]=["height","days","floors"].includes(k)?parseFloat(v)||0:v;if(k==="floors"){s.floorsManual=true;s.hSrc="floors"}if(k==="height")s.hSrc="manual";if(k==="floors")s.height=+v<=1?3.6:Math.round((+v*3.1+0.6)*10)/10;saveQuiet();stay();return}
  if(t.dataset.side!==undefined){const s=SVY(),i=+t.dataset.side;s.sides[i]={...(s.sides[i]||{}),type:v,auto:false};if(v==="narrow"&&!s.sides[i].gap)s.sides[i].gap=0.5;saveQuiet();stay();return}
  if(t.dataset.rp!==undefined){const s=SVY();s.rp=s.rp||{};const k=t.dataset.rp,num=["roadW","useWm","useLm","guards","side"];s.rp[k]=num.includes(k)?(v===""?null:parseFloat(v)):v;if(k==="roadW")s.rp.roadWsrc="手入力（実測）";if(k==="side"){s.rp.roadW=null;s.rp.useWm=null;s.rp.useLm=null}if(k==="mode"){s.rp.useWm=null;s.rp.useLm=null}saveQuiet();stay();return}
